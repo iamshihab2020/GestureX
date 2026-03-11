@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "gesturex"
+version = "0.1.0"
+description = "Touchless mouse control via hand gestures"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "mediapipe>=0.10.9",
+    "opencv-python>=4.8.0",
+    "pynput>=1.7.6",
+    "pystray>=0.19.5",
+    "Pillow>=10.0.0",
+    "numpy>=1.24.0",
+]

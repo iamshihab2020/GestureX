@@ -1,0 +1,8 @@
+{
+    "reportMissingModuleSource": false,
+    "reportMissingTypeStubs": false,
+    "reportAttributeAccessIssue": false,
+    "reportGeneralTypeIssues": false,
+    "reportOptionalMemberAccess": false,
+    "reportUnknownMemberType": false
+}
