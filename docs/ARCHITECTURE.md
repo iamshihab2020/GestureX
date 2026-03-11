@@ -18,19 +18,21 @@ Camera Thread → Queue(maxsize=1) → Main Loop → Mouse Control
 
 ### Stage 2: Hand Tracking (`core/hand_tracker.py`)
 - MediaPipe Hands processes BGR frames (converted to RGB)
-- Single hand, model complexity 0 for speed
-- Returns 21 3D landmarks or None
+- Two hands with handedness detection (`max_num_hands=2`)
+- Model complexity 0 for speed
+- Returns list of `HandResult(landmarks, handedness)` — one per detected hand
 
 ### Stage 3: Gesture Recognition & Mouse Control
 
 #### Finger State Detection (`gestures/finger_state.py`)
 - PIP joint angle method using 3D vector math
 - Rotation-invariant — works at any hand orientation
-- Thresholds: >160° extended (thumb: >150°)
+- Thresholds: >140° extended (thumb: >130°)
 
 #### Gesture Engine (`gestures/gesture_engine.py`)
-- Orchestrates all detectors with priority resolution
-- Priority: Pause > Scroll > Left Click > Right Click > Move
+- Two-hand orchestrator: right hand = cursor/scroll, left hand = clicks
+- Clicks fire on pose-state transitions (rest → raised), not held poses
+- Priority: Scroll > Right Click (left 2-finger) > Left Click (left index) > Move
 
 #### Cursor Smoothing (`core/smoother.py`)
 - One Euro Filter (adaptive low-pass)
@@ -38,7 +40,7 @@ Camera Thread → Queue(maxsize=1) → Main Loop → Mouse Control
 - Fast movements pass through, slow movements get smoothed
 
 #### Coordinate Mapping (`input/coordinate_mapper.py`)
-- Central 70% of camera → full screen
+- Central 55% of camera → full screen
 - Mirror X axis, 5px dead zone
 
 ## Module Dependency Graph
@@ -46,13 +48,14 @@ Camera Thread → Queue(maxsize=1) → Main Loop → Mouse Control
 ```
 gesturex/
 ├── core/          preprocessor, camera_module, hand_tracker, smoother
-├── gestures/      finger_state, pinch_detector, scroll_detector, pause_detector, gesture_engine
+├── gestures/      finger_state, scroll_detector, wave_detector, gesture_engine
+│                  (legacy: pinch_detector, pause_detector)
 ├── input/         mouse_controller, coordinate_mapper
 └── (root)         config, tray_app, main
 
 Level 0 (no deps):  core/preprocessor, core/smoother, config, gestures/finger_state
-Level 1:            core/camera_module, input/coordinate_mapper, gestures/pause_detector, input/mouse_controller
-Level 2:            core/hand_tracker, gestures/pinch_detector, gestures/scroll_detector
+Level 1:            core/camera_module, input/coordinate_mapper, gestures/wave_detector, input/mouse_controller
+Level 2:            core/hand_tracker, gestures/scroll_detector
 Level 3:            gestures/gesture_engine
 Level 4:            main.py, tray_app
 ```
@@ -63,8 +66,8 @@ Level 4:            main.py, tray_app
 |---|---|
 | One Euro Filter | Adaptive — smooth when still, responsive when moving |
 | PIP joint angles | Rotation-invariant, works in 3D |
-| Normalized pinch distance | Scale-invariant across hand sizes and distances |
-| Hysteresis thresholds | Prevents oscillation at boundary |
-| 4-gate click protection | Eliminates false positives |
+| Two-hand scheme | Right hand cursor/scroll, left hand clicks — avoids single-hand ambiguity |
+| Pose-state transitions | Clicks fire on rest→raised edge, not while held — prevents repeats |
+| Cooldown timers | 400ms left click, 500ms right click — prevents accidental double-fires |
 | CLAHE on LAB L-channel | Handles varying lighting conditions |
 | `Queue(maxsize=1)` | Always process latest frame, no lag accumulation |
